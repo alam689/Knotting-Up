@@ -13,7 +13,7 @@ interface Props<K extends string> {
 
 export default function Tabs<K extends string>({ tabs, active, onChange, label }: Props<K>) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div role="tablist" aria-label={label} className="relative flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
       {tabs.map((t) => (
         <button
           key={t.key}

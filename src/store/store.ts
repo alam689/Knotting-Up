@@ -385,7 +385,8 @@ export function sendInterest(fromId: string, toId: string, message = '') {
 
 export function respondInterest(interestId: string, accept: boolean) {
   const i = state.interests.find((x) => x.id === interestId)
-  if (!i || i.status !== 'pending') return
+  if (!i) throw new StoreError('This interest no longer exists.')
+  if (i.status !== 'pending') throw new StoreError(i.status === 'withdrawn' ? 'This interest was withdrawn.' : 'This interest has already been answered.')
   const updated: Interest = { ...i, status: accept ? 'accepted' : 'declined', respondedAt: nowIso() }
   let data: AppData = { ...state, interests: state.interests.map((x) => (x.id === interestId ? updated : x)) }
   const responder = data.profiles[i.toId]
@@ -402,6 +403,8 @@ export function respondInterest(interestId: string, accept: boolean) {
 }
 
 export function withdrawInterest(interestId: string) {
+  const i = state.interests.find((x) => x.id === interestId)
+  if (!i || i.status !== 'pending') throw new StoreError(i?.status === 'accepted' ? 'They already accepted your interest.' : 'This interest can no longer be withdrawn.')
   setState({ ...state, interests: state.interests.map((x) => (x.id === interestId && x.status === 'pending' ? { ...x, status: 'withdrawn' } : x)) })
 }
 
@@ -555,9 +558,12 @@ function sendMessageAs(fromId: string, toId: string, text: string) {
   setState(data)
 }
 
-/** Wipes all demo data (used by Settings → Reset demo data). */
+/** Resets sample members and all activity (used by Settings → Reset demo data). Real members keep their profile and settings. */
 export function resetDemoData() {
-  setState(emptyData())
+  const fresh = emptyData()
+  const own = Object.values(state.profiles).filter((p) => !p.isSample)
+  for (const p of own) fresh.profiles[p.id] = p
+  setState({ ...fresh, settings: state.settings })
 }
 
 /** Whether `viewerId` may see `owner`'s photos under the owner's privacy setting. */

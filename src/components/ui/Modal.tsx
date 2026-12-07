@@ -16,11 +16,16 @@ const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
 export default function Modal({ open, onClose, title, children, footer, size = 'md' }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  // Keep the latest onClose without re-running the focus effect (callers often pass inline functions)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCloseRef.current()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     // Focus the first focusable control
@@ -33,7 +38,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
       document.body.style.overflow = ''
       prev?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   return (

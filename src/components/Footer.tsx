@@ -20,6 +20,9 @@ export default function Footer() {
             <li><a href="/#how-it-works" className="hover:text-white">How it works</a></li>
             <li><a href="/#why-us" className="hover:text-white">Why us</a></li>
             <li><a href="/#safety" className="hover:text-white">Safety tips</a></li>
+            <li><Link to="/help" className="hover:text-white">Help &amp; FAQ</Link></li>
+            <li><Link to="/terms" className="hover:text-white">Terms of use</Link></li>
+            <li><Link to="/privacy" className="hover:text-white">Privacy policy</Link></li>
           </ul>
         </div>
         <div>
