@@ -1,4 +1,4 @@
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
 
 interface Props {
   length: number
@@ -13,12 +13,24 @@ interface Props {
 /** Segmented one-time-code input with paste, auto-advance and backspace handling. */
 export default function OtpInput({ length, value, onChange, onComplete, invalid, disabled, autoFocus }: Props) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
+  // The newest value, updated before the parent re-renders, so moving focus right
+  // after typing isn't undone by the focus guard reading the previous value.
+  const latest = useRef(value)
   const digits = Array.from({ length }, (_, i) => value[i] ?? '')
+
+  useEffect(() => {
+    latest.current = value
+  }, [value])
 
   const focus = (i: number) => refs.current[Math.max(0, Math.min(length - 1, i))]?.focus()
 
-  const commit = (next: string) => {
+  const update = (next: string) => {
+    latest.current = next
     onChange(next)
+  }
+
+  const commit = (next: string) => {
+    update(next)
     if (next.length === length && !next.includes(' ')) onComplete?.(next)
   }
 
@@ -47,9 +59,9 @@ export default function OtpInput({ length, value, onChange, onComplete, invalid,
     if (e.key === 'Backspace') {
       e.preventDefault()
       if (digits[i]) {
-        onChange(digits.slice(0, i).join(''))
+        update(digits.slice(0, i).join(''))
       } else if (i > 0) {
-        onChange(digits.slice(0, i - 1).join(''))
+        update(digits.slice(0, i - 1).join(''))
         focus(i - 1)
       }
     } else if (e.key === 'ArrowLeft') {
@@ -84,7 +96,7 @@ export default function OtpInput({ length, value, onChange, onComplete, invalid,
           value={d}
           // Prevent jumping ahead of the first empty box
           onFocus={(e) => {
-            if (i > value.length) focus(value.length)
+            if (i > latest.current.length) focus(latest.current.length)
             else e.target.select()
           }}
           onChange={(e) => handleInput(i, e.target.value)}
