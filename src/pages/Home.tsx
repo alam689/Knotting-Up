@@ -4,14 +4,12 @@ import Footer from '../components/Footer'
 import Navbar from '../components/Navbar'
 import { APP_NAME } from '../config'
 import { COUNTRIES } from '../lib/phone'
-import brideEmerald from '../assets/wedding/bride-emerald.png'
 import brideRuby from '../assets/wedding/bride-ruby.png'
 import groomSapphire from '../assets/wedding/groom-sapphire.png'
 
 const WEDDING_LOOKS = [
-  { src: brideEmerald, alt: 'Bride in an emerald lehenga with gold jewellery' },
-  { src: groomSapphire, alt: 'Groom in a sapphire sherwani and turban' },
   { src: brideRuby, alt: 'Bride in a ruby bridal sari with gold jewellery' },
+  { src: groomSapphire, alt: 'Groom in a sapphire sherwani and turban' },
 ]
 
 const RELIGIONS = [
@@ -179,11 +177,11 @@ export default function Home() {
               <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Every love story deserves a beautiful beginning</h2>
               <p className="mt-4 text-brand-100">Meet someone who shares your values today, and start planning the celebration of a lifetime together.</p>
             </div>
-            <div className="mx-auto mt-12 grid max-w-4xl grid-cols-3 items-end gap-3 sm:gap-6">
-              {WEDDING_LOOKS.map((w, i) => (
+            <div className="mx-auto mt-12 grid max-w-2xl grid-cols-2 items-end gap-4 sm:gap-8">
+              {WEDDING_LOOKS.map((w) => (
                 <figure
                   key={w.src}
-                  className={`overflow-hidden rounded-t-full rounded-b-2xl p-1 shadow-2xl ring-2 ring-gold-400/70 bg-gradient-to-b from-gold-400/40 to-transparent ${i === 1 ? 'md:-translate-y-6' : ''}`}
+                  className="overflow-hidden rounded-t-full rounded-b-2xl bg-gradient-to-b from-gold-400/40 to-transparent p-1 shadow-2xl ring-2 ring-gold-400/70"
                 >
                   <img src={w.src} alt={w.alt} loading="lazy" className="aspect-[4/5] w-full rounded-t-full rounded-b-xl object-cover object-top" />
                 </figure>
