@@ -64,7 +64,7 @@ const TERMS: Section[] = [
     body: (
       <>
         <p>
-          We verify your mobile number and email address with one-time passwords (OTPs) and use OTPs to sign you in. You are responsible for keeping access to your phone and email secure and for all
+          We verify your mobile number with a one-time password (OTP) and use OTPs to sign you in. You are responsible for keeping access to your phone and email secure and for all
           activity on your account.
         </p>
         <ul>
@@ -169,7 +169,7 @@ const TERMS: Section[] = [
     body: (
       <>
         <p>
-          We provide a platform for members to meet; we are not a marriage broker and we do not conduct criminal background checks. A “Verified” badge means only that a mobile number and email were
+          We provide a platform for members to meet; we are not a marriage broker and we do not conduct criminal background checks. A “Verified” badge means only that a mobile number was
           confirmed by OTP. You are solely responsible for your interactions with other members, online and offline. Please follow our <A to="/help#safety">safety guidelines</A>.
         </p>
         <p>The Service is provided “as is” and “as available”. To the extent permitted by law, we make no warranties about the accuracy of member content or that the Service will be uninterrupted or error-free.</p>

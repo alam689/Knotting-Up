@@ -8,19 +8,18 @@ import OtpVerifier from '../components/OtpVerifier'
 import { useAuth } from '../context/AuthContext'
 import { MIN_AGE } from '../config'
 import { detectCountry, maskMobile, toE164, validateMobile, type CountryCode } from '../lib/phone'
-import { ageFromDob, maskEmail, validateEmail } from '../lib/validation'
-import { ApiError, sendOtp, signup, type Gender, type ProfileFor, type SendOtpResult } from '../services/authApi'
+import { ageFromDob, validateEmail } from '../lib/validation'
+import { ApiError, checkEmailAvailable, sendOtp, signup, type Gender, type ProfileFor, type SendOtpResult } from '../services/authApi'
 
 const PROFILE_FOR: ProfileFor[] = ['Myself', 'Son', 'Daughter', 'Brother', 'Sister', 'Relative', 'Friend']
 
 /** Gender can be inferred for these choices */
 const IMPLIED_GENDER: Partial<Record<ProfileFor, Gender>> = { Son: 'Male', Brother: 'Male', Daughter: 'Female', Sister: 'Female' }
 
-type Step = 'details' | 'mobile' | 'email'
+type Step = 'details' | 'mobile'
 const STEPS: { key: Step; label: string }[] = [
   { key: 'details', label: 'Details' },
   { key: 'mobile', label: 'Verify mobile' },
-  { key: 'email', label: 'Verify email' },
 ]
 
 interface FormState {
@@ -103,7 +102,6 @@ export default function Signup() {
   const [formError, setFormError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [mobileOtp, setMobileOtp] = useState<SendOtpResult | null>(null)
-  const [emailOtp, setEmailOtp] = useState<SendOtpResult | null>(null)
 
   const fullMobile = toE164(form.country, form.mobile)
   const email = form.email.trim()
@@ -132,8 +130,13 @@ export default function Signup() {
     setSending(true)
     setFormError(null)
     try {
+      try {
+        await checkEmailAvailable(email)
+      } catch (err) {
+        setErrors((e) => ({ ...e, email: 'Please use a different email' }))
+        throw err
+      }
       setMobileOtp(await sendOtp('mobile', fullMobile, 'signup'))
-      setEmailOtp(null)
       setStep('mobile')
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Could not send the code. Please try again.')
@@ -143,19 +146,7 @@ export default function Signup() {
   }
 
   const onMobileVerified = async () => {
-    try {
-      setEmailOtp(await sendOtp('email', email, 'signup'))
-      setStep('email')
-    } catch (err) {
-      // Email may already be registered: go back and let the user correct it
-      setFormError(err instanceof ApiError ? err.message : 'Could not send the email code.')
-      setErrors((e) => ({ ...e, email: 'Please use a different email' }))
-      setStep('details')
-    }
-  }
-
-  const onEmailVerified = async () => {
-    if (!mobileOtp || !emailOtp) return
+    if (!mobileOtp) return
     const session = await signup(
       {
         profileFor: form.profileFor as ProfileFor,
@@ -166,7 +157,6 @@ export default function Signup() {
         email,
       },
       mobileOtp.requestId,
-      emailOtp.requestId,
     )
     setSession(session)
     navigate('/profile/edit?onboarding=1', { replace: true })
@@ -175,14 +165,13 @@ export default function Signup() {
   const backToDetails = () => {
     setStep('details')
     setMobileOtp(null)
-    setEmailOtp(null)
   }
 
   const [{ minDob, maxDob }] = useState(dobLimits)
 
   if (step === 'mobile' && mobileOtp) {
     return (
-      <AuthLayout title="Verify your mobile" subtitle="Step 2 of 3">
+      <AuthLayout title="Verify your mobile" subtitle="Step 2 of 2 · almost done">
         <Stepper current="mobile" />
         <OtpVerifier
           key={mobileOtp.requestId}
@@ -198,28 +187,11 @@ export default function Signup() {
     )
   }
 
-  if (step === 'email' && emailOtp) {
-    return (
-      <AuthLayout title="Verify your email" subtitle="Step 3 of 3 · almost done">
-        <Stepper current="email" />
-        <OtpVerifier
-          key={emailOtp.requestId}
-          destination={maskEmail(email)}
-          channelLabel="email"
-          requestId={emailOtp.requestId}
-          devOtp={emailOtp.devOtp}
-          onVerified={onEmailVerified}
-          onResend={async () => setEmailOtp(await sendOtp('email', email, 'signup'))}
-          onChangeDestination={backToDetails}
-        />
-      </AuthLayout>
-    )
-  }
 
   return (
     <AuthLayout
       title="Create your free account"
-      subtitle="We'll verify your mobile number and email with a one-time password."
+      subtitle="We'll verify your mobile number with a one-time password."
       footer={
         <>
           Already registered?{' '}
@@ -279,7 +251,7 @@ export default function Signup() {
           />
         </Field>
 
-        <Field label="Email address" id="signup-email" error={errors.email} hint="An OTP will be sent to this email">
+        <Field label="Email address" id="signup-email" error={errors.email} hint="We'll use this for account updates and to log in">
           <Input id="signup-email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => update('email', e.target.value)} invalid={!!errors.email} />
         </Field>
 

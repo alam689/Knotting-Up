@@ -110,13 +110,13 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 const STEPS = [
-  { title: 'Register for free', text: 'Sign up with your mobile number and email. We verify both with a one-time password.' },
+  { title: 'Register for free', text: 'Sign up with your mobile number and email. We verify your mobile with a one-time password.' },
   { title: 'Create your profile', text: 'Tell us about yourself, your family and the partner you are looking for.' },
   { title: 'Connect with matches', text: 'Browse suggested profiles, send interests and start conversations when both sides agree.' },
 ]
 
 const FEATURES: { title: string; text: string; icon: ReactNode }[] = [
-  { title: 'Verified contacts', text: 'Every member confirms their mobile number and email with OTP before joining.', icon: <path d="M9 12l2 2 4-4m5.6-4A11.9 11.9 0 0 1 12 2.9 11.9 11.9 0 0 1 3.4 6 12 12 0 0 0 12 21a12 12 0 0 0 8.6-15Z" /> },
+  { title: 'Verified contacts', text: 'Every member confirms their mobile number with an OTP before joining.', icon: <path d="M9 12l2 2 4-4m5.6-4A11.9 11.9 0 0 1 12 2.9 11.9 11.9 0 0 1 3.4 6 12 12 0 0 0 12 21a12 12 0 0 0 8.6-15Z" /> },
   { title: 'Privacy first', text: 'Decide who can view your photos and contact details. Nothing is shared without your consent.', icon: <path d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2Zm10-10V7a4 4 0 0 0-8 0v4h8Z" /> },
   { title: 'Smart matching', text: 'Suggestions based on your preferences for age, community, education, profession and location.', icon: <path d="M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" /> },
   { title: 'Family friendly', text: 'Parents and siblings can create and manage profiles on behalf of their loved ones.', icon: <path d="M17 20h5v-2a3 3 0 0 0-5.4-1.8M17 20H7m10 0v-2c0-.7-.1-1.3-.4-1.8M7 20H2v-2a3 3 0 0 1 5.4-1.8M7 20v-2c0-.7.1-1.3.4-1.8m0 0a5 5 0 0 1 9.2 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM7 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" /> },
@@ -240,7 +240,7 @@ export default function Home() {
               <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">Safety</p>
               <h2 className="mt-2 font-display text-3xl font-bold text-slate-900 sm:text-4xl">Your safety comes first</h2>
               <p className="mt-4 text-slate-600">
-                We verify every member&apos;s mobile number and email, and give you tools to block and report. A few habits help keep you safe too.
+                We verify every member&apos;s mobile number, and give you tools to block and report. A few habits help keep you safe too.
               </p>
             </div>
             <ul className="space-y-4">

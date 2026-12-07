@@ -164,17 +164,29 @@ const newToken = () => `mock.${crypto.randomUUID()}`
 export async function login(channel: OtpChannel, target: string, requestId: string): Promise<Session> {
   await delay(400)
   if (!isVerified(requestId, channel, target, 'login')) throw new ApiError('Please verify the OTP first.')
-  const user = findUser(channel, target)
+  let user = findUser(channel, target)
   if (!user) throw new ApiError('Account not found.')
+  // Logging in with a code sent to the email proves the member owns it
+  if (channel === 'email' && !user.emailVerified) {
+    const id = user.id
+    const users = read<User[]>(USERS_KEY, []).map((u) => (u.id === id ? { ...u, emailVerified: true } : u))
+    write(USERS_KEY, users)
+    user = users.find((u) => u.id === id)!
+  }
   consume(requestId)
   return { token: newToken(), user }
 }
 
-/** Creates the account once both the mobile and email OTPs are verified. */
-export async function signup(data: SignupPayload, mobileRequestId: string, emailRequestId: string): Promise<Session> {
+/** Rejects an email that already belongs to an account (checked before the mobile OTP is sent). */
+export async function checkEmailAvailable(email: string): Promise<void> {
+  await delay(200)
+  if (findUser('email', email)) throw new ApiError('This email is already registered. Please log in instead.')
+}
+
+/** Creates the account once the mobile OTP is verified (one code at sign-up). */
+export async function signup(data: SignupPayload, mobileRequestId: string): Promise<Session> {
   await delay(600)
   if (!isVerified(mobileRequestId, 'mobile', data.mobile, 'signup')) throw new ApiError('Please verify your mobile number.')
-  if (!isVerified(emailRequestId, 'email', data.email, 'signup')) throw new ApiError('Please verify your email address.')
   if (findUser('mobile', data.mobile) || findUser('email', data.email)) throw new ApiError('An account already exists with these details.')
 
   const user: User = {
@@ -184,11 +196,12 @@ export async function signup(data: SignupPayload, mobileRequestId: string, email
     mobile: norm('mobile', data.mobile),
     email: norm('email', data.email),
     mobileVerified: true,
-    emailVerified: true,
+    // Confirmed the first time the member logs in with an email code
+    emailVerified: false,
     createdAt: new Date().toISOString(),
   }
   write(USERS_KEY, [...read<User[]>(USERS_KEY, []), user])
-  consume(mobileRequestId, emailRequestId)
+  consume(mobileRequestId)
   return { token: newToken(), user }
 }
 

@@ -37,7 +37,7 @@ const FAQ_GROUPS: FaqGroup[] = [
     items: [
       {
         q: `How do I register on ${APP_NAME}?`,
-        a: 'Click Register free, tell us who the profile is for, and enter a mobile number and email address. We send a one-time password (OTP) to each to verify them. Registration is free.',
+        a: 'Click Register free, tell us who the profile is for, and enter a mobile number and email address. We send a one-time password (OTP) to the mobile number to verify it. Registration is free.',
       },
       {
         q: 'How do I log in? There is no password.',
@@ -82,7 +82,7 @@ const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: 'What does the Verified badge mean?',
-        a: 'A Verified badge means the member confirmed their mobile number and email with an OTP. It does not mean we have checked their identity, so always take sensible precautions.',
+        a: 'A Verified badge means the member confirmed their mobile number with an OTP. It does not mean we have checked their identity, so always take sensible precautions.',
       },
     ],
   },
