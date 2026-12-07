@@ -293,8 +293,8 @@ export default function Signup() {
               className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-brand-600"
             />
             <span>
-              I agree to the <a href="/terms" target="_blank" className="font-medium text-brand-700 hover:underline">Terms of Use</a> and{' '}
-              <a href="/privacy" target="_blank" className="font-medium text-brand-700 hover:underline">Privacy Policy</a>.
+              I agree to the <Link to="/terms" target="_blank" className="font-medium text-brand-700 hover:underline">Terms of Use</Link> and{' '}
+              <Link to="/privacy" target="_blank" className="font-medium text-brand-700 hover:underline">Privacy Policy</Link>.
             </span>
           </label>
           {errors.agree && <p role="alert" className="mt-1 text-xs text-red-600">{errors.agree}</p>}

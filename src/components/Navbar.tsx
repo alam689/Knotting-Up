@@ -4,9 +4,9 @@ import { useAuth } from '../context/AuthContext'
 import Logo from './Logo'
 
 const links = [
-  { href: '/#how-it-works', label: 'How it works' },
-  { href: '/#why-us', label: 'Why us' },
-  { href: '/#safety', label: 'Safety' },
+  { href: `${import.meta.env.BASE_URL}#how-it-works`, label: 'How it works' },
+  { href: `${import.meta.env.BASE_URL}#why-us`, label: 'Why us' },
+  { href: `${import.meta.env.BASE_URL}#safety`, label: 'Safety' },
 ]
 
 export default function Navbar() {
