@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
-import { interestBetween, isShortlisted, sendInterest, StoreError, toggleShortlist } from '../store/store'
+import { displayName } from '../lib/format'
+import { interestBetween, isShortlisted, sendInterest, skipProfile, StoreError, toggleShortlist, unskipProfile, walletOf } from '../store/store'
 import { useMe } from '../store/useMe'
 import type { Profile } from '../types'
 
@@ -54,6 +55,73 @@ export function InterestButton({ profile, full, message }: { profile: Profile; f
     <span className={`${base} ${w} cursor-default bg-slate-100 text-slate-500`}>
       {interest.status === 'pending' ? 'Interest sent' : 'Declined'}
     </span>
+  )
+}
+
+/** Sends an interest using a priority credit. Hidden once the two members are in touch. */
+export function PriorityInterestButton({ profile, full }: { profile: Profile; full?: boolean }) {
+  const { me, data } = useMe()
+  const toast = useToast()
+  if (interestBetween(data, me.id, profile.id)) return null
+  const left = walletOf(data, me.id).priorityInterests
+  const w = full ? 'w-full' : ''
+  const cls = `${base} ${w} bg-gradient-to-r from-brand-700 to-brand-900 text-white hover:from-brand-800 focus-visible:ring-brand-300`
+  const star = (
+    <svg className="h-4 w-4 text-gold-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path d="M10 1.5 12.6 7l6 .6-4.5 4 1.3 5.9L10 14.4l-5.4 3.1L5.9 11.6l-4.5-4 6-.6L10 1.5Z" />
+    </svg>
+  )
+  if (left < 1) {
+    return (
+      <Link to="/shop" className={cls} title="Get priority interests in the gift shop" onClick={(e) => e.stopPropagation()}>
+        {star}
+        Priority interest
+      </Link>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={cls}
+      title={`Goes to the top of their list. ${left} left.`}
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        try {
+          sendInterest(me.id, profile.id, '', { priority: true })
+          toast.success(`Priority interest sent to ${profile.fullName.split(' ')[0]} · ${left - 1} left`)
+        } catch (err) {
+          toast.error(err instanceof StoreError ? err.message : 'Could not send interest')
+        }
+      }}
+    >
+      {star}
+      Priority interest <span className="rounded-full bg-white/15 px-1.5 text-xs">{left}</span>
+    </button>
+  )
+}
+
+/** "Not for me": hides the profile from matches and search, with undo. */
+export function SkipButton({ profile, className = '' }: { profile: Profile; className?: string }) {
+  const { me } = useMe()
+  const toast = useToast()
+  return (
+    <button
+      type="button"
+      aria-label={`Skip ${displayName(profile)}`}
+      title="Not for me — hide this profile"
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        skipProfile(me.id, profile.id)
+        toast.info('Profile hidden from your matches', { label: 'Undo', onClick: () => unskipProfile(me.id, profile.id) })
+      }}
+      className={`flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/60 text-white backdrop-blur-sm transition hover:bg-slate-900/80 focus-visible:ring-4 focus-visible:ring-white/60 focus-visible:outline-none ${className}`}
+    >
+      <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+        <path d="m5 5 10 10M15 5 5 15" strokeLinecap="round" />
+      </svg>
+    </button>
   )
 }
 

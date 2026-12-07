@@ -7,6 +7,20 @@ export type Visibility = 'everyone' | 'members' | 'connections'
 export type ContactVisibility = 'premium' | 'connections' | 'hidden'
 export type HeightUnit = 'cm' | 'ft'
 
+export type IdDocType = 'passport' | 'national-id' | 'driving-licence'
+export type IdStatus = 'none' | 'pending' | 'verified'
+
+/** An identity document photographed for the verification team. Never shown to other members. */
+export interface IdDocument {
+  type: IdDocType
+  /** data: URLs */
+  front: string
+  back: string
+  submittedAt: string
+  /** Family ID only: whose document it is */
+  relation?: string
+}
+
 export interface Photo {
   id: string
   /** data: URL (uploaded) */
@@ -48,6 +62,8 @@ export interface Profile {
   residencyStatus: string
   // Background
   religion: string
+  /** How actively they practise their faith */
+  religiousPractice: string
   community: string
   motherTongue: string
   languages: string[]
@@ -61,8 +77,15 @@ export interface Profile {
   // Family
   familyType: string
   familyValues: string
+  /** Parents' names are shown only to connections */
+  fatherName: string
+  motherName: string
   fatherOccupation: string
   motherOccupation: string
+  /** Counts, e.g. '0', '1' … '5+' */
+  brothers: string
+  sisters: string
+  /** Free-text sibling details, e.g. "elder brother married" */
   siblings: string
   familyLocation: string
   // Lifestyle
@@ -80,6 +103,13 @@ export interface Profile {
   mobileVerified: boolean
   emailVerified: boolean
   idVerified: boolean
+  idStatus: IdStatus
+  idDocument: IdDocument | null
+  familyIdDocument: IdDocument | null
+  /** When the member agreed to the terms and confirmed their details are true */
+  termsAcceptedAt: string
+  /** Profile boost active until this time (ISO), or '' */
+  boostUntil: string
   plan: PlanId
   createdAt: string
   lastActiveAt: string
@@ -96,6 +126,38 @@ export interface Interest {
   message: string
   createdAt: string
   respondedAt?: string
+  /** Sent with a priority credit: shown first and highlighted to the receiver */
+  priority?: boolean
+}
+
+/** Credits a member has bought or redeemed. */
+export interface Wallet {
+  priorityInterests: number
+  boosts: number
+  boostsUsed: number
+  lastBoostAt: string
+}
+
+export type OrderKind = 'gift-card' | 'gift-item'
+
+export interface Order {
+  id: string
+  userId: string
+  kind: OrderKind
+  itemId: string
+  name: string
+  quantity: number
+  /** USD */
+  total: number
+  paymentMethod: string
+  /** Gift card bought for someone else: they redeem this code */
+  giftCode?: string
+  giftFor?: string
+  redeemedBy?: string
+  /** Gift item delivery */
+  delivery?: { name: string; address: string; city: string; country: string; note: string }
+  status: 'paid' | 'processing' | 'shipped'
+  createdAt: string
 }
 
 export interface Message {
@@ -180,4 +242,8 @@ export interface AppData {
   notifications: AppNotification[]
   settings: Record<string, Settings>
   savedSearches: Record<string, SavedSearch[]>
+  wallets: Record<string, Wallet>
+  orders: Order[]
+  /** ownerId -> profile ids they skipped ("not for me") */
+  skipped: Record<string, string[]>
 }

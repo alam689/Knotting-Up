@@ -131,7 +131,7 @@ export default function Search() {
               </h2>
             </div>
             <div className="mb-4">{panelActions}</div>
-            <FilterPanel filters={filters} onChange={patch} premium={premium} heightUnit={settings.heightUnit} />
+            <FilterPanel filters={filters} onChange={patch} premium={premium} heightUnit={settings.heightUnit} homeCountry={me.country} />
           </div>
         </aside>
 
@@ -213,6 +213,7 @@ export default function Search() {
           <ProfileGrid
             key={gridKey}
             profiles={results}
+            skippable
             empty={
               <EmptyState
                 title="No profiles match your search"
@@ -244,7 +245,7 @@ export default function Search() {
         }
       >
         <div className="mb-4">{panelActions}</div>
-        <FilterPanel filters={filters} onChange={patch} premium={premium} heightUnit={settings.heightUnit} />
+        <FilterPanel filters={filters} onChange={patch} premium={premium} heightUnit={settings.heightUnit} homeCountry={me.country} />
       </Modal>
 
       <Modal

@@ -12,12 +12,12 @@ import PageHeader from '../../components/ui/PageHeader'
 import Tabs from '../../components/ui/Tabs'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { formatHeight, locationOf } from '../../lib/format'
+import { displayName, formatHeight, locationOf } from '../../lib/format'
 import { maskMobile } from '../../lib/phone'
 import { planName } from '../../lib/plans'
 import { maskEmail } from '../../lib/validation'
 import { deleteUser } from '../../services/authApi'
-import { canViewPhotos, deleteAccountData, resetDemoData, StoreError, unblockMember, updateSettings } from '../../store/store'
+import { canViewPhotos, deleteAccountData, resetDemoData, StoreError, unblockMember, unskipProfile, updateSettings } from '../../store/store'
 import { useMe } from '../../store/useMe'
 import type { ContactVisibility, Settings as SettingsT, Visibility } from '../../types'
 
@@ -26,7 +26,7 @@ const SECTIONS = [
   { key: 'privacy', label: 'Privacy' },
   { key: 'notifications', label: 'Notifications' },
   { key: 'preferences', label: 'Preferences' },
-  { key: 'blocked', label: 'Blocked members' },
+  { key: 'blocked', label: 'Blocked & skipped' },
   { key: 'actions', label: 'Account actions' },
 ] as const
 
@@ -95,7 +95,12 @@ export default function Settings() {
           {active === 'privacy' && <PrivacySection />}
           {active === 'notifications' && <NotificationsSection />}
           {active === 'preferences' && <PreferencesSection />}
-          {active === 'blocked' && <BlockedSection />}
+          {active === 'blocked' && (
+            <>
+              <BlockedSection />
+              <SkippedSection />
+            </>
+          )}
           {active === 'actions' && <ActionsSection />}
         </div>
       </div>
@@ -309,6 +314,48 @@ function BlockedSection() {
               </div>
               <Button variant="secondary" className="px-3 py-1.5" onClick={() => unblock(p.id, p.fullName)} aria-label={`Unblock ${p.fullName}`}>
                 Unblock
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function SkippedSection() {
+  const { me, data } = useMe()
+  const toast = useToast()
+  const skipped = (data.skipped[me.id] ?? []).map((id) => data.profiles[id]).filter((p) => !!p)
+
+  return (
+    <Card title="Skipped profiles" subtitle="Profiles you marked “not for me” are hidden from your matches and search. Restore one to see it again.">
+      {skipped.length === 0 ? (
+        <EmptyState title="No skipped profiles" text="Tap the × on a profile card to hide someone you're not interested in." />
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {skipped.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 py-3">
+              <Avatar profile={p} size="sm" showPhoto={canViewPhotos(data, me.id, p.id)} />
+              <div className="min-w-0 flex-1">
+                <Link to={`/profile/${p.id}`} className="block truncate text-sm font-semibold text-slate-900 hover:underline">
+                  {displayName(p)}
+                </Link>
+                <p className="truncate text-xs text-slate-500">
+                  {p.code}
+                  {locationOf(p) && ` · ${locationOf(p)}`}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                className="px-3 py-1.5"
+                onClick={() => {
+                  unskipProfile(me.id, p.id)
+                  toast.success(`${displayName(p)} is back in your matches`)
+                }}
+                aria-label={`Restore ${displayName(p)}`}
+              >
+                Restore
               </Button>
             </li>
           ))}

@@ -1,7 +1,7 @@
 import { AGE_RANGE, HEIGHTS_CM } from '../../lib/options'
 import { ageFromDob, isOnline } from '../../lib/format'
 import { compatibility } from '../../lib/match'
-import { settingsOf } from '../../store/store'
+import { isBoosted, settingsOf } from '../../store/store'
 import type { AppData, Profile } from '../../types'
 
 export type SortKey = 'best' | 'newest' | 'active' | 'age'
@@ -23,6 +23,8 @@ export interface SearchFilters {
   religions: string[]
   motherTongues: string[]
   countries: string[]
+  /** Relative to the member's own country */
+  location: LocationScope
   education: string[]
   occupations: string[]
   diet: string[]
@@ -34,6 +36,8 @@ export interface SearchFilters {
   keyword: string
   sort: SortKey
 }
+
+export type LocationScope = 'any' | 'home' | 'abroad'
 
 export type ListKey = 'maritalStatus' | 'religions' | 'motherTongues' | 'countries' | 'education' | 'occupations' | 'diet' | 'smoking' | 'drinking'
 
@@ -49,6 +53,7 @@ export const DEFAULT_FILTERS: SearchFilters = {
   religions: [],
   motherTongues: [],
   countries: [],
+  location: 'any',
   education: [],
   occupations: [],
   diet: [],
@@ -99,6 +104,7 @@ export function normalizeFilters(raw: Record<string, unknown>): SearchFilters {
     religions: arr(raw.religions),
     motherTongues: arr(raw.motherTongues),
     countries: arr(raw.countries),
+    location: raw.location === 'home' || raw.location === 'abroad' ? raw.location : 'any',
     education: arr(raw.education),
     occupations: arr(raw.occupations),
     diet: arr(raw.diet),
@@ -124,6 +130,7 @@ export function activeFilterCount(f: SearchFilters): number {
   if (f.heightMin !== DEFAULT_FILTERS.heightMin || f.heightMax !== DEFAULT_FILTERS.heightMax) n++
   const lists: ListKey[] = ['maritalStatus', 'religions', 'motherTongues', 'countries', 'education', 'occupations', 'diet', 'smoking', 'drinking']
   for (const k of lists) if (f[k].length) n++
+  if (f.location !== 'any') n++
   if (f.withPhoto) n++
   if (f.verified) n++
   if (f.online) n++
@@ -141,7 +148,9 @@ export function applyFilters(data: AppData, me: Profile, profiles: Profile[], f:
     if (!inList(f.maritalStatus, p.maritalStatus)) return false
     if (!inList(f.religions, p.religion)) return false
     if (!inList(f.motherTongues, p.motherTongue)) return false
-    if (!inList(f.countries, p.country)) return false
+    if (f.location === 'home' && me.country && p.country !== me.country) return false
+    if (f.location === 'abroad' && me.country && p.country === me.country) return false
+    if (f.location !== 'home' && !inList(f.countries, p.country)) return false
     if (!inList(f.education, p.education)) return false
     if (!inList(f.occupations, p.occupation)) return false
     if (!inList(f.diet, p.diet)) return false
@@ -164,7 +173,8 @@ export function applyFilters(data: AppData, me: Profile, profiles: Profile[], f:
     case 'age':
       return out.sort((a, b) => b.dob.localeCompare(a.dob))
     default: {
-      const scores = new Map(out.map((p) => [p.id, compatibility(me, p).score]))
+      // Boosted members first, then best compatibility
+      const scores = new Map(out.map((p) => [p.id, compatibility(me, p).score + (isBoosted(p, now) ? 1000 : 0)]))
       return out.sort((a, b) => scores.get(b.id)! - scores.get(a.id)!)
     }
   }

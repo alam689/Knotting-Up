@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import DetailCard, { Chips, DetailList } from '../../components/profile/DetailCard'
 import PhotoLightbox from '../../components/profile/PhotoLightbox'
 import SafetyMenu from '../../components/profile/SafetyMenu'
-import { InterestButton, ShortlistButton } from '../../components/ProfileActions'
+import { InterestButton, PriorityInterestButton, ShortlistButton } from '../../components/ProfileActions'
 import Avatar from '../../components/ui/Avatar'
 import Badge, { PlanBadge, VerifiedBadge } from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
@@ -211,6 +211,7 @@ export default function ProfileView() {
             {!isMe && (
               <div className="mt-auto flex flex-wrap items-stretch gap-2 pt-6">
                 <InterestButton profile={profile} />
+                <PriorityInterestButton profile={profile} />
                 <ShortlistButton profile={profile} withLabel />
                 <SafetyMenu meId={me.id} profile={profile} name={first} />
               </div>
@@ -276,6 +277,7 @@ export default function ProfileView() {
               showEmpty={isMe}
               rows={[
                 { label: 'Religion', value: profile.religion },
+                { label: 'Religious practice', value: profile.religiousPractice },
                 { label: 'Community', value: profile.community },
                 { label: 'Mother tongue', value: profile.motherTongue },
                 { label: 'Languages', value: profile.languages.join(', ') },
@@ -303,9 +305,19 @@ export default function ProfileView() {
               rows={[
                 { label: 'Family type', value: profile.familyType },
                 { label: 'Family values', value: profile.familyValues },
+                ...(isMe || connected
+                  ? [
+                      { label: "Father's name", value: profile.fatherName },
+                      { label: "Mother's name", value: profile.motherName },
+                    ]
+                  : profile.fatherName || profile.motherName
+                    ? [{ label: "Parents' names", value: 'Shown once you connect' }]
+                    : []),
                 { label: "Father's occupation", value: profile.fatherOccupation },
                 { label: "Mother's occupation", value: profile.motherOccupation },
-                { label: 'Siblings', value: profile.siblings },
+                { label: 'Brothers', value: profile.brothers },
+                { label: 'Sisters', value: profile.sisters },
+                { label: 'About siblings', value: profile.siblings },
                 { label: 'Family based in', value: profile.familyLocation },
               ]}
             />
@@ -390,6 +402,14 @@ export default function ProfileView() {
               <li className={profile.mobileVerified ? 'text-green-700' : 'text-slate-500'}>{profile.mobileVerified ? 'Mobile verified ✓' : 'Mobile not verified'}</li>
               <li className={profile.emailVerified ? 'text-green-700' : 'text-slate-500'}>{profile.emailVerified ? 'Email verified ✓' : 'Email not verified'}</li>
               {profile.idVerified && <li className="text-sky-700">Photo ID verified ✓</li>}
+              {isMe && profile.idStatus === 'pending' && <li className="text-amber-700">Photo ID under review</li>}
+              {isMe && profile.idStatus === 'none' && (
+                <li>
+                  <Link to="/profile/edit?section=verify" className="font-medium text-brand-700 hover:underline">
+                    Verify your ID
+                  </Link>
+                </li>
+              )}
             </ul>
             {isMe ? (
               <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">

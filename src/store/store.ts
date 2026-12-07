@@ -18,13 +18,17 @@ import type {
   AppData,
   AppNotification,
   Conversation,
+  IdDocument,
   Interest,
   NotificationType,
+  Order,
   PlanId,
   Profile,
   SavedSearch,
   Settings,
+  Wallet,
 } from '../types'
+import { BOOST_MINUTES, findGiftCard, findGiftItem } from '../lib/shop'
 import { generateSampleProfiles, SEED_VERSION } from './seed'
 
 const STORAGE_KEY = 'knottingup.data'
@@ -51,15 +55,61 @@ function emptyData(): AppData {
     notifications: [],
     settings: {},
     savedSearches: {},
+    wallets: {},
+    orders: [],
+    skipped: {},
   }
 }
+
+/** Fields added after a member's data was first saved; filled in so older saved data keeps working. */
+const PROFILE_DEFAULTS: Pick<
+  Profile,
+  'religiousPractice' | 'fatherName' | 'motherName' | 'brothers' | 'sisters' | 'idStatus' | 'idDocument' | 'familyIdDocument' | 'termsAcceptedAt' | 'boostUntil'
+> = {
+  religiousPractice: '',
+  fatherName: '',
+  motherName: '',
+  brothers: '',
+  sisters: '',
+  idStatus: 'none',
+  idDocument: null,
+  familyIdDocument: null,
+  termsAcceptedAt: '',
+  boostUntil: '',
+}
+
+function withProfileDefaults(loaded: AppData): AppData {
+  // Collections added after the first release
+  // Demo: gift orders "ship" 15 seconds after purchase, even if the page was reloaded in between
+  const shipBefore = new Date(Date.now() - SHIP_AFTER_MS).toISOString()
+  const orders = (loaded.orders ?? []).map((o) => (o.status === 'processing' && o.createdAt < shipBefore ? { ...o, status: 'shipped' as const } : o))
+  const data: AppData = { ...loaded, wallets: loaded.wallets ?? {}, orders, skipped: loaded.skipped ?? {} }
+  const all = Object.values(data.profiles)
+  if (all.every((p) => 'boostUntil' in p)) return data
+  // Sample members saved before these fields existed get them from the (deterministic) seed
+  const seeded = new Map(generateSampleProfiles().map((p) => [p.id, p]))
+  const profiles: Record<string, Profile> = {}
+  for (const [id, p] of Object.entries(data.profiles)) {
+    const seed = p.isSample ? seeded.get(id) : undefined
+    const extra = seed
+      ? { religiousPractice: seed.religiousPractice, fatherName: seed.fatherName, motherName: seed.motherName, brothers: seed.brothers, sisters: seed.sisters, termsAcceptedAt: seed.termsAcceptedAt }
+      : {}
+    const filled = { ...PROFILE_DEFAULTS, ...extra, ...p }
+    // Sample members that were already ID-verified count as reviewed
+    if (filled.idVerified && filled.idStatus === 'none') filled.idStatus = 'verified'
+    profiles[id] = filled
+  }
+  return { ...data, profiles }
+}
+
+const SHIP_AFTER_MS = 15000
 
 function load(): AppData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as AppData
-      if (parsed.version === DATA_VERSION) return parsed
+      if (parsed.version === DATA_VERSION) return withProfileDefaults(parsed)
     }
   } catch {
     /* fall through to a fresh store */
@@ -93,7 +143,7 @@ function subscribe(listener: () => void) {
 // Keep tabs in sync
 window.addEventListener('storage', (e) => {
   if (e.key === STORAGE_KEY && e.newValue) {
-    state = JSON.parse(e.newValue) as AppData
+    state = withProfileDefaults(JSON.parse(e.newValue) as AppData)
     listeners.forEach((l) => l())
   }
 })
@@ -145,17 +195,24 @@ export const isBlockedEitherWay = (data: AppData, a: string, b: string) =>
   !!data.blocks[a]?.includes(b) || !!data.blocks[b]?.includes(a)
 
 /** Profiles `me` may see: opposite gender, not hidden, not blocked, not deleted. */
-export function visibleProfiles(data: AppData, meId: string): Profile[] {
+export function visibleProfiles(data: AppData, meId: string, opts: { includeSkipped?: boolean } = {}): Profile[] {
   const me = data.profiles[meId]
   if (!me) return []
+  const skipped = opts.includeSkipped ? [] : (data.skipped[meId] ?? [])
   return Object.values(data.profiles).filter(
     (p) =>
       p.id !== meId &&
       p.gender !== me.gender &&
       !settingsOf(data, p.id).profileHidden &&
-      !isBlockedEitherWay(data, meId, p.id),
+      !isBlockedEitherWay(data, meId, p.id) &&
+      !skipped.includes(p.id),
   )
 }
+
+export const EMPTY_WALLET: Wallet = { priorityInterests: 0, boosts: 0, boostsUsed: 0, lastBoostAt: '' }
+export const walletOf = (data: AppData, id: string): Wallet => ({ ...EMPTY_WALLET, ...data.wallets[id] })
+export const isBoosted = (p: Profile, now = Date.now()) => !!p.boostUntil && new Date(p.boostUntil).getTime() > now
+export const ordersOf = (data: AppData, id: string) => data.orders.filter((o) => o.userId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
 /** Latest interest between two people in either direction (withdrawn ones ignored). */
 export function interestBetween(data: AppData, a: string, b: string): Interest | undefined {
@@ -245,6 +302,7 @@ export function ensureProfile(user: User) {
     mobileVerified: user.mobileVerified,
     emailVerified: user.emailVerified,
     idVerified: false,
+    ...PROFILE_DEFAULTS,
     plan: 'free',
     createdAt: user.createdAt ?? now,
     lastActiveAt: now,
@@ -302,6 +360,30 @@ export function ensureProfile(user: User) {
 
 export function updateProfile(id: string, patch: Partial<Profile>) {
   setState(patchProfile(state, id, patch))
+}
+
+/**
+ * Saves the member's identity documents and sends them for review.
+ * Demo only: the "verification team" approves a new ID document after a short delay.
+ */
+export function submitIdDocuments(id: string, idDocument: IdDocument | null, familyIdDocument: IdDocument | null) {
+  const p = state.profiles[id]
+  if (!p) throw new StoreError('Profile not found')
+  const idChanged = idDocument?.submittedAt !== p.idDocument?.submittedAt
+  const patch: Partial<Profile> = { idDocument, familyIdDocument }
+  if (!idDocument) Object.assign(patch, { idStatus: 'none', idVerified: false })
+  else if (idChanged) Object.assign(patch, { idStatus: 'pending', idVerified: false })
+  setState(patchProfile(state, id, patch))
+  if (idDocument && idChanged) {
+    const submittedAt = idDocument.submittedAt
+    setTimeout(() => {
+      const cur = state.profiles[id]
+      if (!cur || cur.idStatus !== 'pending' || cur.idDocument?.submittedAt !== submittedAt) return
+      let data = patchProfile(state, id, { idStatus: 'verified', idVerified: true })
+      data = notify(data, id, 'system', 'Your ID has been verified. Your profile now shows the verified badge.', { link: '/profile/me' })
+      setState(data)
+    }, 12000)
+  }
 }
 
 export function touchActive(id: string) {
@@ -366,18 +448,24 @@ export function deleteAccountData(id: string) {
 // Interests
 // ---------------------------------------------------------------------------
 
-export function sendInterest(fromId: string, toId: string, message = '') {
+export function sendInterest(fromId: string, toId: string, message = '', opts: { priority?: boolean } = {}) {
   const me = state.profiles[fromId]
   if (!me) throw new StoreError('Profile not found.')
   if (isBlockedEitherWay(state, fromId, toId)) throw new StoreError('You cannot contact this member.')
   if (interestBetween(state, fromId, toId)) throw new StoreError('You are already in touch with this member.')
-  const limit = DAILY_INTEREST_LIMIT[me.plan]
-  if (interestsSentToday(state, fromId) >= limit) {
-    throw new StoreError(`You've reached today's limit of ${limit} interests. Upgrade your plan to send more.`)
+  const wallet = walletOf(state, fromId)
+  if (opts.priority) {
+    if (wallet.priorityInterests < 1) throw new StoreError('You have no priority interests left. Get more in the gift shop.')
+  } else {
+    const limit = DAILY_INTEREST_LIMIT[me.plan]
+    if (interestsSentToday(state, fromId) >= limit) {
+      throw new StoreError(`You've reached today's limit of ${limit} interests. Upgrade your plan or send a priority interest.`)
+    }
   }
-  const interest: Interest = { id: uid(), fromId, toId, status: 'pending', message: message.trim(), createdAt: nowIso() }
+  const interest: Interest = { id: uid(), fromId, toId, status: 'pending', message: message.trim(), createdAt: nowIso(), ...(opts.priority ? { priority: true } : {}) }
   let data: AppData = { ...state, interests: [...state.interests, interest] }
-  data = notify(data, toId, 'interest_received', `${me.fullName.split(' ')[0]} sent you an interest`, { link: '/interests', actorId: fromId })
+  if (opts.priority) data = { ...data, wallets: { ...data.wallets, [fromId]: { ...wallet, priorityInterests: wallet.priorityInterests - 1 } } }
+  data = notify(data, toId, 'interest_received', `${me.fullName.split(' ')[0]} sent you ${opts.priority ? 'a priority' : 'an'} interest`, { link: '/interests', actorId: fromId })
   setState(data)
   if (state.profiles[toId]?.isSample) simulateInterestResponse(interest.id)
   return interest
@@ -527,7 +615,7 @@ function simulateInterestResponse(interestId: string) {
   setTimeout(() => {
     const i = state.interests.find((x) => x.id === interestId)
     if (!i || i.status !== 'pending') return
-    const accept = Math.random() < 0.7
+    const accept = Math.random() < (i.priority ? 0.9 : 0.7)
     respondInterest(interestId, accept)
     if (accept) {
       setTimeout(() => {
@@ -563,7 +651,7 @@ export function resetDemoData() {
   const fresh = emptyData()
   const own = Object.values(state.profiles).filter((p) => !p.isSample)
   for (const p of own) fresh.profiles[p.id] = p
-  setState({ ...fresh, settings: state.settings })
+  setState({ ...fresh, settings: state.settings, wallets: state.wallets, orders: state.orders })
 }
 
 /** Whether `viewerId` may see `owner`'s photos under the owner's privacy setting. */
@@ -582,4 +670,131 @@ export function canViewContact(data: AppData, viewerId: string, ownerId: string)
   const connected = isConnected(data, viewerId, ownerId)
   const premium = !!viewer && viewer.plan !== 'free'
   return v === 'premium' ? premium : connected && premium
+}
+
+// ---------------------------------------------------------------------------
+// Skip ("not for me")
+// ---------------------------------------------------------------------------
+
+export function skipProfile(meId: string, id: string) {
+  const list = state.skipped[meId] ?? []
+  if (list.includes(id)) return
+  setState({
+    ...state,
+    skipped: { ...state.skipped, [meId]: [...list, id] },
+    shortlists: { ...state.shortlists, [meId]: (state.shortlists[meId] ?? []).filter((x) => x !== id) },
+  })
+}
+
+export function unskipProfile(meId: string, id: string) {
+  setState({ ...state, skipped: { ...state.skipped, [meId]: (state.skipped[meId] ?? []).filter((x) => x !== id) } })
+}
+
+// ---------------------------------------------------------------------------
+// Gift shop, credits and boosts (demo: no real payment is taken)
+// ---------------------------------------------------------------------------
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+function addCredits(data: AppData, userId: string, priorityInterests: number, boosts: number): AppData {
+  const w = walletOf(data, userId)
+  return { ...data, wallets: { ...data.wallets, [userId]: { ...w, priorityInterests: w.priorityInterests + priorityInterests, boosts: w.boosts + boosts } } }
+}
+
+function giftCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  return `KU-${part()}-${part()}-${part()}`
+}
+
+export function buyGiftCard(userId: string, cardId: string, paymentMethod: string, giftFor?: string): Order {
+  const card = findGiftCard(cardId)
+  if (!card) throw new StoreError('That gift card is no longer available.')
+  const forSomeone = !!giftFor?.trim()
+  const order: Order = {
+    id: uid(),
+    userId,
+    kind: 'gift-card',
+    itemId: card.id,
+    name: `${card.name} gift card`,
+    quantity: 1,
+    total: card.price,
+    paymentMethod,
+    status: 'paid',
+    createdAt: nowIso(),
+    ...(forSomeone ? { giftCode: giftCode(), giftFor: giftFor!.trim() } : {}),
+  }
+  let data: AppData = { ...state, orders: [order, ...state.orders] }
+  if (!forSomeone) {
+    data = addCredits(data, userId, card.priorityInterests, card.boosts)
+    data = notify(data, userId, 'system', `${card.name} gift card added: ${plural(card.priorityInterests, 'priority interest')} and ${plural(card.boosts, 'boost')}.`, { link: '/wallet' })
+  }
+  setState(data)
+  return order
+}
+
+export function buyGiftItem(userId: string, itemId: string, quantity: number, paymentMethod: string, delivery: NonNullable<Order['delivery']>): Order {
+  const item = findGiftItem(itemId)
+  if (!item) throw new StoreError('That item is no longer available.')
+  const qty = Math.max(1, Math.min(5, Math.floor(quantity)))
+  const order: Order = { id: uid(), userId, kind: 'gift-item', itemId, name: item.name, quantity: qty, total: item.price * qty, paymentMethod, delivery, status: 'processing', createdAt: nowIso() }
+  let data: AppData = { ...state, orders: [order, ...state.orders] }
+  data = notify(data, userId, 'system', `Order placed: ${item.name}. We'll let you know when it ships.`, { link: '/wallet#purchases' })
+  setState(data)
+  // Demo: the order "ships" shortly after
+  setTimeout(() => {
+    if (!state.orders.some((o) => o.id === order.id)) return
+    let d: AppData = { ...state, orders: state.orders.map((o) => (o.id === order.id ? { ...o, status: 'shipped' as const } : o)) }
+    d = notify(d, userId, 'system', `Your ${item.name} has shipped.`, { link: '/wallet#purchases' })
+    setState(d)
+  }, SHIP_AFTER_MS)
+  return order
+}
+
+export function redeemGiftCode(userId: string, code: string) {
+  const clean = code.trim().toUpperCase()
+  const order = state.orders.find((o) => o.giftCode === clean)
+  if (!order) throw new StoreError('That code was not found. Check it and try again.')
+  if (order.redeemedBy) throw new StoreError('That code has already been redeemed.')
+  const card = findGiftCard(order.itemId)
+  if (!card) throw new StoreError('That gift card is no longer valid.')
+  let data: AppData = { ...state, orders: state.orders.map((o) => (o.id === order.id ? { ...o, redeemedBy: userId } : o)) }
+  data = addCredits(data, userId, card.priorityInterests, card.boosts)
+  data = notify(data, userId, 'system', `Gift card redeemed: ${plural(card.priorityInterests, 'priority interest')} and ${plural(card.boosts, 'boost')} added.`, { link: '/wallet' })
+  setState(data)
+  return card
+}
+
+export function startBoost(userId: string) {
+  const p = state.profiles[userId]
+  if (!p) throw new StoreError('Profile not found.')
+  if (isBoosted(p)) throw new StoreError('Your profile is already boosted.')
+  const w = walletOf(state, userId)
+  if (w.boosts < 1) throw new StoreError('You have no boosts left. Get more in the gift shop.')
+  const now = nowIso()
+  const until = new Date(Date.now() + BOOST_MINUTES * 60000).toISOString()
+  let data = patchProfile(state, userId, { boostUntil: until })
+  data = { ...data, wallets: { ...data.wallets, [userId]: { ...w, boosts: w.boosts - 1, boostsUsed: w.boostsUsed + 1, lastBoostAt: now } } }
+  setState(data)
+  simulateBoostViews(userId, until)
+}
+
+/** Demo: while boosted, a few sample members visit the profile. */
+function simulateBoostViews(userId: string, until: string) {
+  const me = state.profiles[userId]
+  if (!me) return
+  const visitors = Object.values(state.profiles)
+    .filter((p) => p.isSample && p.gender !== me.gender && !isBlockedEitherWay(state, userId, p.id))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+  visitors.forEach((v, i) => {
+    setTimeout(() => {
+      const cur = state.profiles[userId]
+      if (!cur || cur.boostUntil !== until) return
+      recordView(v.id, userId)
+      if (settingsOf(state, userId).notify.profileViews) {
+        setState(notify(state, userId, 'profile_view', `${v.fullName.split(' ')[0]} viewed your profile`, { link: `/profile/${v.id}`, actorId: v.id }))
+      }
+    }, 4000 + i * 5000)
+  })
 }

@@ -4,7 +4,7 @@
  */
 import { defaultPreferences } from '../lib/match'
 import { profileCode } from '../lib/profile'
-import { DIET, DRINKING, EDUCATION, EDUCATION_FIELDS, FAMILY_TYPE, FAMILY_VALUES, HOBBIES, INCOME, OCCUPATIONS, SMOKING } from '../lib/options'
+import { DIET, DRINKING, EDUCATION, EDUCATION_FIELDS, FAMILY_TYPE, FAMILY_VALUES, HOBBIES, INCOME, OCCUPATIONS, RELIGIOUS_PRACTICE, SMOKING } from '../lib/options'
 import type { Gender, Profile } from '../types'
 
 function mulberry32(seed: number) {
@@ -174,6 +174,31 @@ export function generateSampleProfiles(now = Date.now()): Profile[] {
       createdAt: new Date(now - Math.floor(rand() * 90) * 86400000).toISOString(),
       lastActiveAt: new Date(now - minutesAgo * 60000).toISOString(),
       partner: { ...defaultPreferences(gender, age), maritalStatus: [] },
+      // Filled in below so the earlier random values stay the same
+      religiousPractice: '',
+      fatherName: '',
+      motherName: '',
+      brothers: '',
+      sisters: '',
+      idStatus: 'none',
+      idDocument: null,
+      familyIdDocument: null,
+      termsAcceptedAt: '',
+      boostUntil: '',
+    })
+    const p = profiles[profiles.length - 1]
+    const count = (word: string) => {
+      const m = p.siblings.match(new RegExp(`(\\d+) ${word}`))
+      return m ? m[1] : '0'
+    }
+    Object.assign(p, {
+      religiousPractice: pick(RELIGIOUS_PRACTICE.slice(0, 4)),
+      fatherName: `${pick(region.male)} ${last}`,
+      motherName: `${pick(region.female)} ${last}`,
+      brothers: count('brother'),
+      sisters: count('sister'),
+      idStatus: p.idVerified ? 'verified' : 'none',
+      termsAcceptedAt: p.createdAt,
     })
   }
   return profiles

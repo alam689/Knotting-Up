@@ -24,6 +24,9 @@ const Search = lazy(() => import('./pages/member/Search'))
 const Settings = lazy(() => import('./pages/member/Settings'))
 const Shortlist = lazy(() => import('./pages/member/Shortlist'))
 const Visitors = lazy(() => import('./pages/member/Visitors'))
+const Shop = lazy(() => import('./pages/member/Shop'))
+const Checkout = lazy(() => import('./pages/member/Checkout'))
+const Wallet = lazy(() => import('./pages/member/Wallet'))
 
 function PageLoader() {
   return (
@@ -79,6 +82,9 @@ export default function App() {
               <Route path="/profile/:id" element={<ProfileView />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/plans" element={<Plans />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/shop/checkout" element={<Checkout />} />
+              <Route path="/wallet" element={<Wallet />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

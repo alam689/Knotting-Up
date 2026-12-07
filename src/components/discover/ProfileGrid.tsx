@@ -7,13 +7,15 @@ interface Props {
   /** Shown when the list is empty */
   empty?: ReactNode
   pageSize?: number
+  /** Show the "skip" (not for me) button on each card */
+  skippable?: boolean
 }
 
 /**
  * Responsive grid of ProfileCards with "Load more" pagination.
  * Give it a `key` that changes when the underlying query changes to reset paging.
  */
-export default function ProfileGrid({ profiles, empty, pageSize = 12 }: Props) {
+export default function ProfileGrid({ profiles, empty, pageSize = 12, skippable }: Props) {
   const [shown, setShown] = useState(pageSize)
   if (!profiles.length) return <>{empty ?? null}</>
   const visible = profiles.slice(0, shown)
@@ -24,7 +26,7 @@ export default function ProfileGrid({ profiles, empty, pageSize = 12 }: Props) {
         {visible.map((p) => (
           <li key={p.id} className="flex">
             <div className="w-full">
-              <ProfileCard profile={p} />
+              <ProfileCard profile={p} skippable={skippable} />
             </div>
           </li>
         ))}

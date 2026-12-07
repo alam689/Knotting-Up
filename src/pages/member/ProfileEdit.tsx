@@ -1,9 +1,10 @@
-import type { ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../../components/Button'
 import { AboutSection, BackgroundSection, BasicSection, CareerSection, FamilySection, LifestyleSection, type SectionProps } from '../../components/profile/EditSections'
 import PartnerSection from '../../components/profile/PartnerSection'
 import PhotosSection from '../../components/profile/PhotosSection'
+import VerificationSection from '../../components/profile/VerificationSection'
 import PageHeader from '../../components/ui/PageHeader'
 import { useToast } from '../../context/ToastContext'
 import { firstName } from '../../lib/format'
@@ -20,6 +21,7 @@ const FORMS: Record<ProfileSectionKey, ComponentType<SectionProps>> = {
   lifestyle: LifestyleSection,
   about: AboutSection,
   photos: PhotosSection,
+  verify: VerificationSection,
   partner: PartnerSection,
 }
 
@@ -46,7 +48,17 @@ export default function ProfileEdit() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const needsTerms = !me.termsAcceptedAt
+  const [agreed, setAgreed] = useState(false)
+  const [termsError, setTermsError] = useState(false)
+
   const onSave = (patch?: Partial<Profile>) => {
+    if (isLast && needsTerms && !agreed) {
+      setTermsError(true)
+      document.getElementById('pe-terms')?.focus()
+      return
+    }
+    if (isLast && needsTerms) patch = { ...patch, termsAcceptedAt: new Date().toISOString() }
     if (patch) {
       try {
         updateProfile(me.id, patch)
@@ -67,6 +79,40 @@ export default function ProfileEdit() {
   const Form = FORMS[current]
   const actions = (
     <>
+      {isLast && needsTerms && (
+        <div className="mb-2 basis-full">
+          <label className="flex items-start gap-3 text-sm text-slate-700">
+            <input
+              id="pe-terms"
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked)
+                setTermsError(false)
+              }}
+              aria-invalid={termsError || undefined}
+              aria-describedby={termsError ? 'pe-terms-error' : undefined}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-brand-600"
+            />
+            <span>
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" className="font-medium text-brand-700 hover:underline">
+                terms and conditions
+              </Link>{' '}
+              and the{' '}
+              <Link to="/privacy" target="_blank" className="font-medium text-brand-700 hover:underline">
+                privacy policy
+              </Link>
+              , and confirm the details I gave are true.
+            </span>
+          </label>
+          {termsError && (
+            <p id="pe-terms-error" role="alert" className="mt-1.5 pl-7 text-sm text-red-600">
+              Please tick the box to finish your profile.
+            </p>
+          )}
+        </div>
+      )}
       {isFirst ? (
         <Link to={onboarding ? '/dashboard' : '/profile/me'} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">
           {onboarding ? 'Skip for now' : 'Cancel'}

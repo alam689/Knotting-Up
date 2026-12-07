@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { ageFromDob, formatHeightBoth } from '../../lib/format'
+import { useState, type ReactNode } from 'react'
+import { ageFromDob, countryName, formatHeightBoth } from '../../lib/format'
 import {
   DIET,
   DRINKING,
@@ -15,7 +15,9 @@ import {
   MARITAL_STATUS,
   OCCUPATIONS,
   RELIGIONS,
+  RELIGIOUS_PRACTICE,
   RESIDENCY_STATUS,
+  SIBLING_COUNT,
   SMOKING,
 } from '../../lib/options'
 import { COUNTRIES } from '../../lib/phone'
@@ -198,11 +200,11 @@ export function BasicSection({ me, onSave, actions }: SectionProps) {
 // Background
 // ---------------------------------------------------------------------------
 
-type BackgroundDraft = Pick<Profile, 'religion' | 'community' | 'motherTongue' | 'languages'>
+type BackgroundDraft = Pick<Profile, 'religion' | 'religiousPractice' | 'community' | 'motherTongue' | 'languages'>
 
 export function BackgroundSection({ me, onSave, actions }: SectionProps) {
   const { draft, set, errors, handleSubmit } = useSectionForm<BackgroundDraft>(
-    () => ({ religion: me.religion, community: me.community, motherTongue: me.motherTongue, languages: me.languages }),
+    () => ({ religion: me.religion, religiousPractice: me.religiousPractice, community: me.community, motherTongue: me.motherTongue, languages: me.languages }),
     (d) => ({ religion: req(d.religion, 'Please select religion'), motherTongue: req(d.motherTongue, 'Please select mother tongue') }),
   )
   return (
@@ -210,7 +212,7 @@ export function BackgroundSection({ me, onSave, actions }: SectionProps) {
       title="Religion & background"
       intro="Faith and culture matter to many families. Share what feels right."
       actions={actions}
-      onSubmit={handleSubmit((d) => onSave({ ...d, community: d.community.trim() }))}
+      onSubmit={handleSubmit((d) => onSave({ ...d, religiousPractice: d.religion === 'No religion' ? '' : d.religiousPractice, community: d.community.trim() }))}
     >
       <div className={grid}>
         <Field label="Religion *" id="pe-religion" error={errors.religion}>
@@ -218,6 +220,13 @@ export function BackgroundSection({ me, onSave, actions }: SectionProps) {
             <Options list={RELIGIONS} />
           </Select>
         </Field>
+        {draft.religion !== 'No religion' && (
+          <Field label="How you practise it" id="pe-religiousPractice">
+            <Select id="pe-religiousPractice" value={draft.religiousPractice} onChange={(e) => set('religiousPractice', e.target.value)}>
+              <Options list={RELIGIOUS_PRACTICE} />
+            </Select>
+          </Field>
+        )}
         <Field label="Community / denomination (optional)" id="pe-community">
           <Input id="pe-community" placeholder="e.g. Catholic, Sunni, Punjabi" maxLength={60} value={draft.community} onChange={(e) => set('community', e.target.value)} />
         </Field>
@@ -285,32 +294,44 @@ export function CareerSection({ me, onSave, actions }: SectionProps) {
 // Family
 // ---------------------------------------------------------------------------
 
-type FamilyDraft = Pick<Profile, 'familyType' | 'familyValues' | 'fatherOccupation' | 'motherOccupation' | 'siblings' | 'familyLocation'>
+type FamilyDraft = Pick<
+  Profile,
+  'familyType' | 'familyValues' | 'fatherName' | 'fatherOccupation' | 'motherName' | 'motherOccupation' | 'brothers' | 'sisters' | 'siblings' | 'familyLocation'
+>
 
 export function FamilySection({ me, onSave, actions }: SectionProps) {
   const { draft, set, errors, handleSubmit } = useSectionForm<FamilyDraft>(
     () => ({
       familyType: me.familyType,
       familyValues: me.familyValues,
+      fatherName: me.fatherName,
       fatherOccupation: me.fatherOccupation,
+      motherName: me.motherName,
       motherOccupation: me.motherOccupation,
+      brothers: me.brothers,
+      sisters: me.sisters,
       siblings: me.siblings,
       familyLocation: me.familyLocation,
     }),
     (d) => ({ familyType: req(d.familyType, 'Please select family type') }),
   )
+  const noSiblings = draft.brothers === '0' && draft.sisters === '0'
   return (
     <SectionForm
       title="Family"
-      intro="Tell members a little about your family. Adding parents' occupation or siblings completes this section."
+      intro="Families meet families. Adding your parents or siblings completes this section."
       actions={actions}
       onSubmit={handleSubmit((d) =>
         onSave({
           familyType: d.familyType,
           familyValues: d.familyValues,
+          fatherName: d.fatherName.trim(),
           fatherOccupation: d.fatherOccupation.trim(),
+          motherName: d.motherName.trim(),
           motherOccupation: d.motherOccupation.trim(),
-          siblings: d.siblings.trim(),
+          brothers: d.brothers,
+          sisters: d.sisters,
+          siblings: d.brothers === '0' && d.sisters === '0' ? '' : d.siblings.trim(),
           familyLocation: d.familyLocation.trim(),
         }),
       )}
@@ -326,15 +347,33 @@ export function FamilySection({ me, onSave, actions }: SectionProps) {
             <Options list={FAMILY_VALUES} />
           </Select>
         </Field>
+        <Field label="Father's name" id="pe-fatherName" hint="Shown only to your connections">
+          <Input id="pe-fatherName" maxLength={60} value={draft.fatherName} onChange={(e) => set('fatherName', e.target.value)} />
+        </Field>
         <Field label="Father's occupation" id="pe-fatherOccupation">
           <Input id="pe-fatherOccupation" maxLength={60} placeholder="e.g. Retired teacher" value={draft.fatherOccupation} onChange={(e) => set('fatherOccupation', e.target.value)} />
+        </Field>
+        <Field label="Mother's name" id="pe-motherName" hint="Shown only to your connections">
+          <Input id="pe-motherName" maxLength={60} value={draft.motherName} onChange={(e) => set('motherName', e.target.value)} />
         </Field>
         <Field label="Mother's occupation" id="pe-motherOccupation">
           <Input id="pe-motherOccupation" maxLength={60} placeholder="e.g. Homemaker" value={draft.motherOccupation} onChange={(e) => set('motherOccupation', e.target.value)} />
         </Field>
-        <Field label="Siblings" id="pe-siblings">
-          <Input id="pe-siblings" maxLength={80} placeholder="e.g. 1 elder brother (married), 1 younger sister" value={draft.siblings} onChange={(e) => set('siblings', e.target.value)} />
+        <Field label="Brothers" id="pe-brothers">
+          <Select id="pe-brothers" value={draft.brothers} onChange={(e) => set('brothers', e.target.value)}>
+            <Options list={SIBLING_COUNT} />
+          </Select>
         </Field>
+        <Field label="Sisters" id="pe-sisters">
+          <Select id="pe-sisters" value={draft.sisters} onChange={(e) => set('sisters', e.target.value)}>
+            <Options list={SIBLING_COUNT} />
+          </Select>
+        </Field>
+        {!noSiblings && (
+          <Field label="About your siblings" id="pe-siblings">
+            <Input id="pe-siblings" maxLength={80} placeholder="e.g. elder brother is married, younger sister studies law" value={draft.siblings} onChange={(e) => set('siblings', e.target.value)} />
+          </Field>
+        )}
         <Field label="Family based in" id="pe-familyLocation">
           <Input id="pe-familyLocation" maxLength={60} placeholder="e.g. Manchester, UK" value={draft.familyLocation} onChange={(e) => set('familyLocation', e.target.value)} />
         </Field>
@@ -405,6 +444,43 @@ const IDEAS = [
   'Something that always makes me smile is ',
 ]
 
+const any = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)]
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
+const joinList = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
+
+/** Drafts an introduction from the member's other answers. Each call can phrase it a little differently. */
+function draftAbout(p: Profile): string {
+  const parts: string[] = []
+  const place = p.city || (p.country ? countryName(p.country) : '')
+  const job = p.occupation && p.occupation !== 'Not working' ? lower(p.occupation) : ''
+
+  if (job && place) parts.push(any([`I work as a ${job} and live in ${place}.`, `I'm a ${job} based in ${place}.`]))
+  else if (job) parts.push(`I work as a ${job}.`)
+  else if (place) parts.push(`I live in ${place}.`)
+
+  if (p.education && p.educationField) parts.push(`I studied ${lower(p.educationField)} (${p.education}).`)
+  else if (p.education) parts.push(`My highest qualification is ${lower(p.education)}.`)
+
+  if (p.hobbies.length) {
+    const h = joinList(p.hobbies.slice(0, 3).map(lower))
+    parts.push(any([`In my free time I enjoy ${h}.`, `Outside work you'll usually find me into ${h}.`, `I love ${h}.`]))
+  }
+
+  if (p.religion && p.religion !== 'No religion' && p.religiousPractice) parts.push(`Faith matters to me — I'd describe myself as ${lower(p.religiousPractice)}.`)
+
+  const fam = p.familyValues ? `${lower(p.familyValues)} ` : ''
+  parts.push(any([`I come from a ${fam}family that means a lot to me.`, `Family is very important to me, and I was raised with ${fam ? fam.trim() : 'strong'} values.`]))
+
+  parts.push(
+    any([
+      "I'm looking for a kind, honest partner to share life's journey with — someone who values respect, laughter and growing together.",
+      "I hope to meet someone caring and genuine who wants to build a warm, happy home together.",
+      'I am looking for a partner who is understanding, family-minded and ready for a lifelong commitment.',
+    ]),
+  )
+  return parts.join(' ').slice(0, ABOUT_MAX)
+}
+
 type AboutDraft = { about: string }
 
 export function AboutSection({ me, onSave, actions }: SectionProps) {
@@ -416,6 +492,11 @@ export function AboutSection({ me, onSave, actions }: SectionProps) {
     },
   )
   const len = draft.about.trim().length
+  const [previous, setPrevious] = useState<string | null>(null)
+  const writeForMe = () => {
+    setPrevious(draft.about)
+    set('about', draftAbout(me))
+  }
   const insert = (sentence: string) => {
     const base = draft.about.trimEnd()
     const next = (base ? `${base}${/[.!?]$/.test(base) ? '' : '.'} ` : '') + sentence
@@ -437,9 +518,33 @@ export function AboutSection({ me, onSave, actions }: SectionProps) {
       onSubmit={handleSubmit((d) => onSave({ about: d.about.trim() }))}
     >
       <div>
-        <label htmlFor="pe-about" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Describe yourself *
-        </label>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="pe-about" className="block text-sm font-medium text-slate-700">
+            Describe yourself *
+          </label>
+          <div className="flex items-center gap-3">
+            {previous !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  set('about', previous)
+                  setPrevious(null)
+                }}
+                className="text-sm font-medium text-slate-500 hover:text-slate-700 hover:underline"
+              >
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={writeForMe}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:ring-4 focus-visible:ring-brand-200 focus-visible:outline-none"
+            >
+              <span aria-hidden="true">✦</span> {previous !== null ? 'Try another version' : 'Write it for me'}
+            </button>
+          </div>
+        </div>
+        <p className="mb-2 text-xs text-slate-500">"Write it for me" drafts an introduction from your other answers. Edit it so it sounds like you.</p>
         <textarea
           id="pe-about"
           rows={8}

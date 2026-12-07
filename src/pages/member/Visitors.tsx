@@ -92,7 +92,7 @@ export default function Visitors() {
   const premium = isPremium(me.plan)
 
   const { visitors, viewed } = useMemo(() => {
-    const visible = new Map(visibleProfiles(data, me.id).map((p) => [p.id, p]))
+    const visible = new Map(visibleProfiles(data, me.id, { includeSkipped: true }).map((p) => [p.id, p]))
     return {
       visitors: dedupe(data.views.filter((v) => v.viewedId === me.id), 'viewerId', visible),
       viewed: dedupe(data.views.filter((v) => v.viewerId === me.id), 'viewedId', visible),

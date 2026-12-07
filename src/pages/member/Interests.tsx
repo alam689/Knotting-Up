@@ -51,6 +51,8 @@ export default function Interests() {
     }
     const key = (r: Row) => r.interest.respondedAt ?? r.interest.createdAt
     for (const k of TAB_KEYS) out[k].sort((a, b) => key(b).localeCompare(key(a)))
+    // Priority interests go to the top of the received list
+    out.received.sort((a, b) => Number(!!b.interest.priority) - Number(!!a.interest.priority))
     return out
   }, [data, me.id])
 

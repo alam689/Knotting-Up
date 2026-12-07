@@ -43,7 +43,7 @@ export default function InterestCard({ interest, other, meId, tab, showPhoto, on
   else status = sentByMe ? `${firstName(other)} declined your interest` : 'You declined their interest'
 
   return (
-    <li className="rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:p-5">
+    <li className={`rounded-2xl bg-white p-4 sm:p-5 ${interest.priority && tab === 'received' ? 'ring-2 ring-gold-400' : 'ring-1 ring-slate-200'}`}>
       <div className="flex gap-4">
         <Link to={`/profile/${other.id}`} className="shrink-0 rounded-full focus-visible:ring-4 focus-visible:ring-brand-200 focus-visible:outline-none" aria-label={`View ${name}'s profile`}>
           <Avatar profile={other} showPhoto={showPhoto} size="md" />
@@ -59,7 +59,10 @@ export default function InterestCard({ interest, other, meId, tab, showPhoto, on
             </time>
           </div>
           {meta && <p className="mt-0.5 truncate text-sm text-slate-600">{meta}</p>}
-          <p className={`mt-1 text-xs font-medium ${tab === 'declined' ? 'text-slate-500' : tab === 'accepted' ? 'text-green-700' : 'text-brand-700'}`}>{status}</p>
+          <p className={`mt-1 flex flex-wrap items-center gap-2 text-xs font-medium ${tab === 'declined' ? 'text-slate-500' : tab === 'accepted' ? 'text-green-700' : 'text-brand-700'}`}>
+            {status}
+            {interest.priority && <span className="rounded-full bg-gold-400/25 px-2 py-0.5 font-semibold text-amber-800">★ Priority</span>}
+          </p>
           {interest.message && (
             <blockquote className="mt-3 border-l-4 border-brand-200 bg-brand-50/50 py-2 pr-3 pl-3 text-sm text-slate-700 italic">
               “{interest.message}”

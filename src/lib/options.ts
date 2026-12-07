@@ -41,7 +41,16 @@ export const INCOME = [
   '$150k – $250k', 'Over $250k',
 ]
 
-export const FAMILY_TYPE = ['Nuclear', 'Joint / Extended', 'Other']
+export const RELIGIOUS_PRACTICE = ['Very religious', 'Practising', 'Moderate', 'Cultural', 'Not religious']
+export const SIBLING_COUNT = ['0', '1', '2', '3', '4', '5+']
+export const ID_DOC_TYPES = [
+  { value: 'passport', label: 'Passport', needsBack: false },
+  { value: 'national-id', label: 'National ID card', needsBack: true },
+  { value: 'driving-licence', label: 'Driving licence', needsBack: true },
+] as const
+export const FAMILY_ID_RELATIONS = ['Father', 'Mother', 'Guardian', 'Brother', 'Sister', 'Other relative']
+
+export const FAMILY_TYPE =['Nuclear', 'Joint / Extended', 'Other']
 export const FAMILY_VALUES = ['Traditional', 'Moderate', 'Liberal']
 export const DIET = ['No restrictions', 'Vegetarian', 'Vegan', 'Eggetarian', 'Pescatarian', 'Halal', 'Kosher', 'Other']
 export const SMOKING = ['No', 'Occasionally', 'Yes']

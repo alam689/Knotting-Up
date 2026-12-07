@@ -4,6 +4,15 @@ import Footer from '../components/Footer'
 import Navbar from '../components/Navbar'
 import { APP_NAME } from '../config'
 import { COUNTRIES } from '../lib/phone'
+import brideEmerald from '../assets/wedding/bride-emerald.png'
+import brideRuby from '../assets/wedding/bride-ruby.png'
+import groomSapphire from '../assets/wedding/groom-sapphire.png'
+
+const WEDDING_LOOKS = [
+  { src: brideEmerald, alt: 'Bride in an emerald lehenga with gold jewellery' },
+  { src: groomSapphire, alt: 'Groom in a sapphire sherwani and turban' },
+  { src: brideRuby, alt: 'Bride in a ruby bridal sari with gold jewellery' },
+]
 
 const RELIGIONS = [
   'Any', 'Christian', 'Muslim', 'Hindu', 'Buddhist', 'Jewish', 'Sikh', 'Jain', 'Bahá’í', 'Zoroastrian / Parsi',
@@ -156,6 +165,34 @@ export default function Home() {
             </div>
             <div className="mx-auto w-full max-w-md lg:ml-auto">
               <SearchCard />
+            </div>
+          </div>
+        </section>
+
+        {/* Wedding banner */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 py-16 md:py-20">
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full border border-gold-400/20" />
+          <div className="pointer-events-none absolute -top-10 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full border border-dashed border-gold-400/25" />
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-sm font-semibold tracking-[0.2em] text-gold-400 uppercase">Your big day awaits</p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Every love story deserves a beautiful beginning</h2>
+              <p className="mt-4 text-brand-100">Meet someone who shares your values today, and start planning the celebration of a lifetime together.</p>
+            </div>
+            <div className="mx-auto mt-12 grid max-w-4xl grid-cols-3 items-end gap-3 sm:gap-6">
+              {WEDDING_LOOKS.map((w, i) => (
+                <figure
+                  key={w.src}
+                  className={`overflow-hidden rounded-t-full rounded-b-2xl p-1 shadow-2xl ring-2 ring-gold-400/70 bg-gradient-to-b from-gold-400/40 to-transparent ${i === 1 ? 'md:-translate-y-6' : ''}`}
+                >
+                  <img src={w.src} alt={w.alt} loading="lazy" className="aspect-[4/5] w-full rounded-t-full rounded-b-xl object-cover object-top" />
+                </figure>
+              ))}
+            </div>
+            <div className="mt-10 text-center">
+              <Link to="/signup" className="inline-block rounded-lg bg-gold-400 px-6 py-3 text-sm font-semibold text-brand-900 shadow-sm transition hover:bg-gold-500">
+                Start your journey
+              </Link>
             </div>
           </div>
         </section>

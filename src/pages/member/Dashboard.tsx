@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileCard from '../../components/ProfileCard'
+import BoostCard from '../../components/shop/BoostCard'
 import PageHeader from '../../components/ui/PageHeader'
 import { firstName } from '../../lib/format'
 import { compatibility } from '../../lib/match'
 import { completeness } from '../../lib/profile'
-import { interestBetween, pendingReceivedCount, totalUnreadMessages, visibleProfiles } from '../../store/store'
+import { interestBetween, pendingReceivedCount, totalUnreadMessages, visibleProfiles, walletOf } from '../../store/store'
 import { useMe } from '../../store/useMe'
 import type { Profile } from '../../types'
 
@@ -84,7 +85,7 @@ export default function Dashboard() {
         title={`Hello, ${firstName(me)}`}
         subtitle={
           <>
-            Profile ID <span className="font-mono font-semibold text-slate-800">{me.code}</span>
+            Profile ID <span className="font-mono font-semibold text-white">{me.code}</span>
           </>
         }
         actions={
@@ -154,6 +155,42 @@ export default function Dashboard() {
         </div>
 
         <aside className="space-y-4">
+          {me.idStatus !== 'verified' && (
+            <Link
+              to="/profile/edit?section=verify"
+              className={`flex items-start gap-3 rounded-2xl p-4 ring-1 transition hover:shadow-sm ${me.idStatus === 'pending' ? 'bg-amber-50 ring-amber-200' : 'bg-white ring-slate-200'}`}
+            >
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg ${me.idStatus === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-sky-100 text-sky-700'}`}
+                aria-hidden="true"
+              >
+                {me.idStatus === 'pending' ? '⏳' : '🛡️'}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-slate-900">{me.idStatus === 'pending' ? 'Verification under review' : 'Verify your ID'}</span>
+                <span className="block text-sm text-slate-600">
+                  {me.idStatus === 'pending' ? "We'll review your documents within a day." : 'Verified members get far more responses.'}
+                </span>
+              </span>
+            </Link>
+          )}
+          <BoostCard />
+          <Link to="/shop" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 transition hover:shadow-sm">
+            <span className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-lg" aria-hidden="true">
+                🎁
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">Gift shop</span>
+                <span className="block text-sm text-slate-600">
+                  {walletOf(data, me.id).priorityInterests} priority interests left
+                </span>
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-slate-400">
+              ›
+            </span>
+          </Link>
           {me.plan === 'free' && (
             <div className="rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 p-5 text-white shadow-sm">
               <p className="text-xs font-semibold tracking-wide text-gold-400 uppercase">Go premium</p>
@@ -192,7 +229,7 @@ function ProfileRow({ profiles }: { profiles: Profile[] }) {
     <ul className="relative -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 2xl:grid-cols-4">
       {profiles.map((p) => (
         <li key={p.id} className="w-64 shrink-0 snap-start sm:w-auto">
-          <ProfileCard profile={p} />
+          <ProfileCard profile={p} skippable />
         </li>
       ))}
     </ul>

@@ -73,7 +73,7 @@ export default function Matches() {
         onChange={(k) => setParams(k === 'recommended' ? {} : { tab: k }, { replace: true })}
       />
       <div className="mt-6" role="tabpanel" aria-label={tabs.find((t) => t.key === tab)?.label}>
-        <ProfileGrid key={tab} profiles={lists[tab]} empty={empty[tab]} />
+        <ProfileGrid key={tab} profiles={lists[tab]} empty={empty[tab]} skippable />
       </div>
     </div>
   )

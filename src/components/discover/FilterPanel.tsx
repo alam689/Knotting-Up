@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatHeight } from '../../lib/format'
+import { countryName, formatHeight } from '../../lib/format'
 import { AGE_RANGE, DIET, DRINKING, EDUCATION, HEIGHTS_CM, LANGUAGES, MARITAL_STATUS, OCCUPATIONS, RELIGIONS, SMOKING } from '../../lib/options'
 import { COUNTRIES } from '../../lib/phone'
 import type { HeightUnit } from '../../types'
@@ -13,6 +13,8 @@ interface Props {
   onChange: (patch: Partial<SearchFilters>) => void
   premium: boolean
   heightUnit: HeightUnit
+  /** The member's own country, for the "in my country / abroad" choice */
+  homeCountry: string
 }
 
 const AGES = Array.from({ length: AGE_RANGE.max - AGE_RANGE.min + 1 }, (_, i) => AGE_RANGE.min + i)
@@ -133,7 +135,7 @@ function Toggle({ label, checked, onChange, locked }: { label: string; checked: 
   )
 }
 
-export default function FilterPanel({ filters: f, onChange, premium, heightUnit }: Props) {
+export default function FilterPanel({ filters: f, onChange, premium, heightUnit, homeCountry }: Props) {
   const ids = { ageMin: useId(), ageMax: useId(), hMin: useId(), hMax: useId() }
   const list = (key: ListKey, options: string[], label: string, locked = false) => (
     <Section title={label} locked={locked}>
@@ -176,8 +178,36 @@ export default function FilterPanel({ filters: f, onChange, premium, heightUnit 
       {list('maritalStatus', MARITAL_STATUS, 'Marital status')}
       {list('religions', RELIGIONS, 'Religion')}
       {list('motherTongues', LANGUAGES, 'Mother tongue')}
-      <Section title="Country">
-        <CountryMultiSelect selected={f.countries} onChange={(v) => onChange({ countries: v })} />
+      <Section title="Location">
+        <div role="radiogroup" aria-label="Location" className="mb-3 grid gap-1.5">
+          {(
+            [
+              ['any', 'Everywhere'],
+              ['home', homeCountry ? `In ${countryName(homeCountry)}` : 'In my country'],
+              ['abroad', homeCountry ? `Outside ${countryName(homeCountry)}` : 'Abroad'],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 transition has-[:focus-visible]:ring-4 ${
+                f.location === value ? 'bg-brand-50 font-medium text-brand-800 ring-brand-400' : 'text-slate-700 ring-slate-200 hover:bg-slate-50'
+              } ${value !== 'any' && !homeCountry ? 'opacity-50' : ''}`}
+            >
+              <input
+                type="radio"
+                name="location-scope"
+                value={value}
+                checked={f.location === value}
+                disabled={value !== 'any' && !homeCountry}
+                onChange={() => onChange({ location: value, ...(value === 'home' ? { countries: [] } : {}) })}
+                className="h-4 w-4 accent-brand-600"
+              />
+              {label}
+            </label>
+          ))}
+          {!homeCountry && <p className="text-xs text-slate-500">Add your country to your profile to use these.</p>}
+        </div>
+        {f.location !== 'home' && <CountryMultiSelect selected={f.countries} onChange={(v) => onChange({ countries: v })} />}
       </Section>
 
       <div className="mt-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
