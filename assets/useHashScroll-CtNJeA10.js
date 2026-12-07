@@ -1,0 +1,1 @@
+import{C as e,D as t,O as n}from"./index-91aRtFru.js";var r=n(t(),1);function i(){let{hash:t}=e();(0,r.useEffect)(()=>{t&&document.getElementById(decodeURIComponent(t.slice(1)))?.scrollIntoView({block:`start`})},[t])}export{i as t};

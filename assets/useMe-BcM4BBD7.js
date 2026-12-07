@@ -1,0 +1,1 @@
+import{v as e}from"./index-91aRtFru.js";import{F as t,J as n}from"./store-l1BJjiN4.js";function r(){let{user:r}=e(),i=n(),a=r?i.profiles[r.id]:void 0;if(!a)throw Error(`useMe() used outside the member area`);return{me:a,data:i,settings:t(i,a.id)}}export{r as t};
